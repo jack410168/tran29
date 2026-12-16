@@ -1,0 +1,862 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>高清廣東話＋Google雙語＋3.5 Lite答覆</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#12151c;color:#e8ecf3;font-family:-apple-system,"PingFang HK","Noto Sans TC",sans-serif;overflow-x:hidden}
+body{display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0);padding-bottom:env(safe-area-inset-bottom,0)}
+
+#topbar{display:flex;align-items:center;flex-wrap:wrap;gap:6px;padding:6px 8px;background:#090b10;border-bottom:1px solid #1f2533}
+#topbar button{background:#1f2736;color:#d6deee;border:1px solid #2e384d;border-radius:8px;padding:8px 10px;font-size:20px;font-weight:700;white-space:nowrap;cursor:pointer}
+#topbar button.okbtn{border-color:#266d48;color:#7dffb2}
+#topbar button.warnbtn{border-color:#e67e22;background:#4a280a;color:#ffd28a}
+#topbar button.onbtn{background:#1d4d38;border-color:#3ddc84;color:#9dffb8}
+#topbar .sp{flex:1}
+
+#apiPanel{display:none;flex-direction:column;gap:8px;padding:10px;background:#0e1118;border-bottom:2px solid #2b6cff}
+#apiPanel.open{display:flex}
+.row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+#apiPanel select,#apiPanel input{min-width:0;background:#1d222d;border:1px solid #2c3342;color:#e8ecf3;border-radius:8px;padding:8px;font-size:20px}
+#apiPanel input#key{flex:1;min-width:150px}
+#apiPanel input.mInp{flex:1;min-width:130px}
+#apiPanel button{background:#2b6cff;color:#fff;border:0;border-radius:8px;padding:8px 12px;font-size:20px;font-weight:700;white-space:nowrap;cursor:pointer}
+#impBtn{width:100%;background:#7c4dff !important;padding:11px !important;font-size:22px !important}
+.mlbl{font-size:19px;color:#8a93a6;white-space:nowrap}
+
+/* 主捲動區 */
+#main{flex:1;min-height:0;overflow-y:auto;padding:8px 10px;display:flex;flex-direction:column;gap:10px}
+.box{background:#1b202b;border-radius:12px;padding:10px 12px;border-left:5px solid #3a465e}
+.box.enBox{border-left-color:#3b82f6;background:#162030}
+.box.zhBox{border-left-color:#f59e0b;background:#241e18}
+.box.repBox{border-left-color:#22c55e;background:#16261e}
+
+.boxHdr{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px;flex-wrap:wrap}
+.boxTitle{font-size:21px;font-weight:700;color:#b8c7e0}
+.enBox .boxTitle{color:#93c5fd}
+.zhBox .boxTitle{color:#fcd34d}
+.repBox .boxTitle{color:#86efac}
+.meta{font-size:18px;color:#8a93a6}
+
+.speakRow{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.enTxt{flex:1;color:#dbeafe;font-size:34px;font-weight:700;line-height:1.35;word-break:break-word}
+.zhTxt{color:#fef3c7;font-size:34px;font-weight:700;line-height:1.35;word-break:break-word}
+.spkBtn{background:rgba(255,255,255,.15);border:0;border-radius:10px;padding:8px 12px;font-size:24px;color:#fff;flex-shrink:0;cursor:pointer}
+.spkBtn:active{opacity:.7}
+
+.repItem{background:#1f382b;border-radius:10px;padding:10px 12px;margin-top:8px;cursor:pointer}
+.repItem:active{opacity:.75}
+.repItem b{display:block;color:#a7f3d0;font-size:30px;font-weight:700;line-height:1.35}
+.repItem small{display:block;color:#d1fae5;font-size:24px;margin-top:4px;line-height:1.35}
+
+.heardBar{font-size:22px;color:#e5e7eb;padding:8px 10px;background:#191f2c;border-radius:10px;border:1px solid #2b3548;word-break:break-word;line-height:1.35}
+.hist{font-size:22px;color:#b8c0d0;border-top:1px solid #2c3342;padding:8px 0;line-height:1.4}
+.hist span{color:#8b96ad}
+.msg{color:#8a93a6;font-size:26px;line-height:1.4}
+.err{color:#ff7b7b;word-break:break-all;font-size:22px;background:#2b1518;padding:8px 10px;border-radius:8px}
+.ok{color:#7bffb2;word-break:break-all;font-size:22px;background:#13291d;padding:8px 10px;border-radius:8px}
+
+/* 底部固定：4 秒雙語錄音控制列 */
+#mid{display:flex;flex-direction:column;gap:7px;padding:8px 10px;background:#090b10;border-top:2px solid #000}
+.statusRow{display:flex;align-items:center;gap:8px;font-size:21px;min-height:30px}
+.dot{width:14px;height:14px;border-radius:50%;background:#555;flex-shrink:0}
+.dot.listen{background:#3ddc84;animation:b 1.1s infinite}
+.dot.voice{background:#ff3b3b;animation:b .45s infinite}
+@keyframes b{50%{opacity:.25}}
+#stTxt{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#dbe4f5;font-weight:700}
+.volMeter{width:66px;height:12px;background:#1d222d;border-radius:6px;overflow:hidden;flex-shrink:0}
+.volMeter i{display:block;height:100%;width:0;background:linear-gradient(90deg,#3ddc84,#ffd23f,#ff5a5a);transition:width 40ms linear}
+
+.cycleBar{width:100%;height:7px;background:#1a202c;border-radius:4px;overflow:hidden}
+.cycleBar i{display:block;height:100%;width:0%;background:#3ddc84;transition:width 60ms linear,background .15s}
+.cycleBar i.rec{background:#ff4d4d}
+
+.ctrlRow{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%}
+#toggleRec{border:0;border-radius:22px;padding:11px 18px;font-size:23px;font-weight:700;color:#fff;background:#2bb673;white-space:nowrap;cursor:pointer}
+#toggleRec.recording{background:#d9822b}
+.sensWrap{flex:1;display:flex;align-items:center;justify-content:flex-end;gap:6px;font-size:21px;color:#b8c0d0;font-weight:700}
+.sensWrap input{width:92px;height:24px;accent-color:#3ddc84}
+</style>
+</head>
+<body>
+
+<div id="topbar">
+  <button id="toggleApi">📂 匯入JSON</button>
+  <button id="autoSpeakBtn">🔇 自動讀英:關</button>
+  <span class="sp"></span>
+  <button id="clrBtn">🗑 清除</button>
+</div>
+
+<div id="apiPanel">
+  <div class="row">
+    <button id="impBtn">📂 揀選服務帳戶 .json 檔案</button>
+    <input id="jsonFile" type="file" accept=".json,application/json,text/plain" style="display:none">
+  </div>
+  <div class="row">
+    <select id="mode">
+      <option value="sa">服務帳戶JSON</option>
+      <option value="vertex">Cloud抵免Key</option>
+      <option value="aistudio">AI Studio</option>
+    </select>
+    <input id="key" type="password" placeholder="或直接貼上 JSON / Key">
+  </div>
+  <div class="row">
+    <span class="mlbl">聽寫:</span>
+    <input id="modStt" class="mInp" type="text" placeholder="gemini-3.5-flash">
+    <span class="mlbl">答覆:</span>
+    <input id="modRep" class="mInp" type="text" placeholder="gemini-3.5-flash-lite">
+  </div>
+  <div class="row">
+    <span class="mlbl">節點:</span>
+    <select id="regionSel">
+      <option value="global">global</option>
+      <option value="asia-east1">asia-east1</option>
+    </select>
+    <button id="saveApi">儲存設定</button>
+    <button id="testApi" style="background:#2bb673">測試連線</button>
+  </div>
+</div>
+
+<div id="main">
+  <div id="msgBox"></div>
+  <div class="heardBar" id="heardBar">👂 聽到原文：自動啟動錄音中…</div>
+
+  <!-- 1. 英國英文翻譯（僅點喇叭掣才手動讀出，防止滑動誤觸） -->
+  <div class="box enBox">
+    <div class="boxHdr">
+      <span class="boxTitle">🇬🇧 英國英文翻譯（en-GB）</span>
+      <span class="meta" id="enMeta">點右邊 🔊 朗讀</span>
+    </div>
+    <div class="speakRow">
+      <div class="enTxt" id="enOut">一打開已自動開始監聽，請直接講話…</div>
+      <button class="spkBtn" id="speakEnBtn" title="朗讀英國英文">🔊</button>
+    </div>
+  </div>
+
+  <!-- 2. 香港口音廣東話翻譯（純顯示，絕不讀出） -->
+  <div class="box zhBox">
+    <div class="boxHdr">
+      <span class="boxTitle">🇭🇰 香港口音廣東話翻譯（yue-HK）</span>
+      <span class="meta" id="zhMeta">Google Translate</span>
+    </div>
+    <div class="zhTxt" id="zhOut">等待語音輸入…</div>
+  </div>
+
+  <!-- 3. 3.5 Flash-Lite 建議答覆 -->
+  <div class="box repBox">
+    <div class="boxHdr">
+      <span class="boxTitle">💬 3.5 Flash-Lite 建議答覆（英式）</span>
+      <span class="meta" id="repMeta">輕觸答覆可朗讀</span>
+    </div>
+    <div id="repList"><div class="msg">譯完後會自動由 gemini-3.5-flash-lite 產生 3 句答覆…</div></div>
+  </div>
+
+  <!-- 最近紀錄 -->
+  <div class="box">
+    <div class="boxHdr"><span class="boxTitle">🕒 最近對話紀錄</span></div>
+    <div id="histList"><div class="msg">暫時沒有</div></div>
+  </div>
+</div>
+
+<!-- 底部：4秒循環雙語錄音控制 -->
+<div id="mid">
+  <div class="statusRow">
+    <div class="dot" id="dot"></div>
+    <span id="stTxt">正在自動啟動錄音…</span>
+    <div class="volMeter"><i id="volBar"></i></div>
+  </div>
+  <div class="cycleBar"><i id="cycBar"></i></div>
+  <div class="ctrlRow">
+    <button id="toggleRec">▶ 開始錄音</button>
+    <label class="sensWrap">靈敏 <input id="sens" type="range" min="1" max="10" step="1"><span id="sensVal">7</span></label>
+  </div>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const keyEl=$('key'), modeEl=$('mode'), modSttEl=$('modStt'), modRepEl=$('modRep'), regEl=$('regionSel'), sensEl=$('sens');
+
+modeEl.value=localStorage.getItem('gmode')||'sa';
+keyEl.value=localStorage.getItem('gkey')||'';
+modSttEl.value=localStorage.getItem('gmod_stt')||'gemini-3.5-flash';
+modRepEl.value=localStorage.getItem('gmod_rep')||'gemini-3.5-flash-lite';
+regEl.value=localStorage.getItem('gregion')||'global';
+sensEl.value=localStorage.getItem('gsens')||'7';
+$('sensVal').textContent=sensEl.value;
+
+let autoSpeakEn=localStorage.getItem('gautospeak_en')==='1';
+let isRecording=false;
+let curEnText='';
+
+function syncTopUI(){
+  const hasKey=!!keyEl.value.trim();
+  $('toggleApi').textContent=hasKey?'⚙️ JSON已設✓':'📂 匯入JSON';
+  $('toggleApi').classList.toggle('okbtn',hasKey);
+  $('toggleApi').classList.toggle('warnbtn',!hasKey);
+
+  $('autoSpeakBtn').textContent=autoSpeakEn?'🔊 自動讀英:開':'🔇 自動讀英:關';
+  $('autoSpeakBtn').classList.toggle('onbtn',autoSpeakEn);
+}
+syncTopUI();
+if(!keyEl.value.trim())$('apiPanel').classList.add('open');
+
+$('toggleApi').onclick=()=>$('apiPanel').classList.toggle('open');
+$('autoSpeakBtn').onclick=()=>{
+  autoSpeakEn=!autoSpeakEn;
+  localStorage.setItem('gautospeak_en',autoSpeakEn?'1':'0');
+  if(!autoSpeakEn)stopAllSpeech();
+  syncTopUI();
+};
+sensEl.oninput=()=>{$('sensVal').textContent=sensEl.value;localStorage.setItem('gsens',sensEl.value);};
+
+$('clrBtn').onclick=()=>{
+  stopAllSpeech();
+  $('heardBar').textContent='👂 聽到原文：已清除';
+  $('enOut').textContent='等待語音…';
+  $('zhOut').textContent='等待語音…';
+  $('repList').innerHTML='<div class="msg">已清除紀錄</div>';
+  $('histList').innerHTML='<div class="msg">暫時沒有</div>';
+  curEnText='';hist.length=0;
+};
+
+/* --- 英國英文 (en-GB) 朗讀：徹底清除 Android 舊佇列 + 防滑動誤觸 --- */
+let ttsBusy=false, ttsTimer=null, ttsEpoch=0;
+
+function stopAllSpeech(){
+  ttsEpoch++;
+  if(ttsTimer){clearTimeout(ttsTimer);ttsTimer=null;}
+  ttsBusy=false;
+  try{
+    speechSynthesis.cancel();
+    setTimeout(()=>{try{speechSynthesis.cancel();}catch(_){}},50);
+  }catch(_){}
+}
+
+function pickBritishVoice(){
+  const voices=speechSynthesis.getVoices()||[];
+  return voices.find(v=>/en[-_]GB/i.test(v.lang)&&/google|uk|british/i.test(v.name))
+      || voices.find(v=>/en[-_]GB/i.test(v.lang))
+      || null;
+}
+
+function sayEnglish(text){
+  if(!text||text==='等待語音…'||text==='一打開已自動開始監聽，請直接講話…'||text==='翻譯中…'||text==='（無內容）')return;
+  const myEpoch=++ttsEpoch;
+  if(ttsTimer){clearTimeout(ttsTimer);ttsTimer=null;}
+  try{speechSynthesis.cancel();}catch(_){}
+
+  ttsBusy=true;
+  resetCycle(true);
+
+  // 等待 60ms 確保 Android 原生 TTS 引擎完成 cancel，避免舊句子卡在佇列延遲播報
+  setTimeout(()=>{
+    if(myEpoch!==ttsEpoch)return;
+    const u=new SpeechSynthesisUtterance(text);
+    u.lang='en-GB';
+    const v=pickBritishVoice();
+    if(v)u.voice=v;
+
+    const done=()=>{
+      if(myEpoch!==ttsEpoch)return;
+      if(ttsTimer){clearTimeout(ttsTimer);ttsTimer=null;}
+      ttsTimer=setTimeout(()=>{
+        if(myEpoch===ttsEpoch){ttsBusy=false;ttsTimer=null;}
+      },250);
+    };
+    u.onend=done;
+    u.onerror=done;
+    u.oncancel=done;
+    ttsTimer=setTimeout(done,Math.min(12000,Math.max(2500,text.length*115)));
+    try{speechSynthesis.speak(u);}catch(_){done();}
+  },60);
+}
+
+// 僅點擊右邊 🔊 喇叭掣先讀英文翻譯，滑動文字框唔會誤觸
+$('speakEnBtn').onclick=e=>{
+  e.stopPropagation();
+  sayEnglish(curEnText);
+};
+
+// 綁定防滑動誤觸點擊（手指上下捲動超過 10px 唔觸發朗讀）
+function bindCleanTap(el,fn){
+  let startY=0, moved=false;
+  el.addEventListener('touchstart',e=>{
+    moved=false;
+    startY=e.touches&&e.touches[0]?e.touches[0].clientY:0;
+  },{passive:true});
+  el.addEventListener('touchmove',e=>{
+    const y=e.touches&&e.touches[0]?e.touches[0].clientY:0;
+    if(Math.abs(y-startY)>10)moved=true;
+  },{passive:true});
+  el.onclick=()=>{if(!moved)fn();};
+}
+
+/* --- API 與 OAuth --- */
+let cachedToken='', cachedExp=0, cachedEmail='', transV3Disabled=false;
+
+modeEl.onchange=()=>{localStorage.setItem('gmode',modeEl.value);cachedToken='';cachedExp=0;transV3Disabled=false;};
+regEl.onchange=()=>{localStorage.setItem('gregion',regEl.value);};
+$('impBtn').onclick=()=>$('jsonFile').click();
+$('jsonFile').onchange=async e=>{
+  const f=e.target.files&&e.target.files[0];
+  e.target.value='';
+  if(!f)return;
+  try{
+    const txt=(await f.text()).replace(/^\uFEFF/,'').trim();
+    const sa=parseSA(txt);
+    const compact=JSON.stringify(sa);
+    modeEl.value='sa';keyEl.value=compact;
+    localStorage.setItem('gmode','sa');localStorage.setItem('gkey',compact);
+    cachedToken='';cachedExp=0;transV3Disabled=false;
+    syncTopUI();
+    showMsg('✅ 已匯入：'+sa.client_email,true);
+    $('testApi').click();
+    if(!isRecording)startRecording(false);
+  }catch(err){showMsg('❌ 匯入失敗：'+err.message,false)}
+};
+
+$('saveApi').onclick=()=>{
+  localStorage.setItem('gmode',modeEl.value);
+  localStorage.setItem('gkey',keyEl.value.trim());
+  localStorage.setItem('gmod_stt',modSttEl.value.trim()||'gemini-3.5-flash');
+  localStorage.setItem('gmod_rep',modRepEl.value.trim()||'gemini-3.5-flash-lite');
+  localStorage.setItem('gregion',regEl.value);
+  cachedToken='';cachedExp=0;transV3Disabled=false;
+  keyEl.blur();syncTopUI();
+  showMsg('✅ 已儲存設定',true);
+  if(!isRecording)startRecording(false);
+};
+
+const b64u=buf=>{
+  let s='',u=new Uint8Array(buf);
+  for(let i=0;i<u.length;i++)s+=String.fromCharCode(u[i]);
+  return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+};
+const strB64u=s=>b64u(new TextEncoder().encode(s));
+
+function parseSA(rawJson){
+  const clean=String(rawJson||'').replace(/^\uFEFF/,'').trim();
+  if(/^(AQ\.|AIza)/.test(clean))throw new Error('框內係 API Key（非 JSON），請按「📂 揀選服務帳戶 .json 檔案」');
+  const s=clean.indexOf('{'), e=clean.lastIndexOf('}');
+  const body=(s>=0&&e>s)?clean.slice(s,e+1).replace(/[“”]/g,'"'):clean;
+  let sa;
+  try{sa=JSON.parse(body)}catch(_){throw new Error('JSON 格式無效')}
+  if(!sa.client_email||!sa.private_key)throw new Error('JSON 缺少 client_email 或 private_key');
+  return sa;
+}
+
+async function getAccessToken(rawJson){
+  const sa=parseSA(rawJson);
+  const now=Math.floor(Date.now()/1000);
+  if(cachedToken&&cachedEmail===sa.client_email&&now<cachedExp-120){
+    return {token:cachedToken,project:sa.project_id};
+  }
+  const pem=sa.private_key.replace(/-----BEGIN PRIVATE KEY-----|-----END PRIVATE KEY-----|\s+/g,'');
+  const bin=atob(pem),der=new Uint8Array(bin.length);
+  for(let i=0;i<bin.length;i++)der[i]=bin.charCodeAt(i);
+  const cryptoKey=await crypto.subtle.importKey('pkcs8',der.buffer,{name:'RSASSA-PKCS1-v1_5',hash:'SHA-256'},false,['sign']);
+  const hdr=strB64u(JSON.stringify({alg:'RS256',typ:'JWT'}));
+  const pay=strB64u(JSON.stringify({
+    iss:sa.client_email,sub:sa.client_email,
+    aud:sa.token_uri||'https://oauth2.googleapis.com/token',
+    iat:now,exp:now+3600,scope:'https://www.googleapis.com/auth/cloud-platform'
+  }));
+  const sig=await crypto.subtle.sign('RSASSA-PKCS1-v1_5',cryptoKey,new TextEncoder().encode(hdr+'.'+pay));
+  const jwt=hdr+'.'+pay+'.'+b64u(sig);
+  const r=await fetch(sa.token_uri||'https://oauth2.googleapis.com/token',{
+    method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},
+    body:'grant_type=urn%3Aietf%3Aparams%3Aoauth%3Agrant-type%3Ajwt-bearer&assertion='+encodeURIComponent(jwt)
+  });
+  const j=await r.json();
+  if(!r.ok)throw new Error('OAuth 失敗：'+(j.error_description||j.error||r.status));
+  cachedToken=j.access_token;cachedExp=now+(j.expires_in||3600);cachedEmail=sa.client_email;
+  return {token:cachedToken,project:sa.project_id};
+}
+
+function getThinkingConfig(model){
+  const m=(model||'').toLowerCase();
+  if(m.includes('gemini-3')){
+    if(m.includes('3.7')||m.includes('3.8'))return {thinkingLevel:'LOW'};
+    return {thinkingLevel:'MINIMAL'};
+  }
+  return null;
+}
+
+async function callGemini(model,bodyObj,timeoutMs=6000){
+  const k=keyEl.value.trim();
+  if(!k)throw new Error('未設定 JSON / Key');
+  const ctrl=new AbortController();
+  const timer=setTimeout(()=>ctrl.abort(),timeoutMs);
+  try{
+    if(modeEl.value==='sa'){
+      const {token,project}=await getAccessToken(k);
+      const reg=regEl.value||'global';
+      const host=reg==='global'?'aiplatform.googleapis.com':`${reg}-aiplatform.googleapis.com`;
+      const url=`https://${host}/v1/projects/${project}/locations/${reg}/publishers/google/models/${model}:generateContent`;
+      let r=await fetch(url,{
+        method:'POST',signal:ctrl.signal,
+        headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},
+        body:JSON.stringify(bodyObj)
+      });
+      let j=await r.json();
+      if(!r.ok&&r.status===404&&reg!=='global'){
+        const gUrl=`https://aiplatform.googleapis.com/v1/projects/${project}/locations/global/publishers/google/models/${model}:generateContent`;
+        r=await fetch(gUrl,{
+          method:'POST',signal:ctrl.signal,
+          headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},
+          body:JSON.stringify(bodyObj)
+        });
+        j=await r.json();
+      }
+      if(!r.ok)throw new Error(r.status+' | '+model+' | '+(j.error&&j.error.message||''));
+      return j;
+    }
+    const url=modeEl.value==='vertex'
+      ? `https://aiplatform.googleapis.com/v1/publishers/google/models/${model}:generateContent`
+      : `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
+    const r=await fetch(url,{
+      method:'POST',signal:ctrl.signal,
+      headers:{'Content-Type':'application/json','x-goog-api-key':k},
+      body:JSON.stringify(bodyObj)
+    });
+    const j=await r.json();
+    if(!r.ok)throw new Error(r.status+' | '+model+' | '+(j.error&&j.error.message||''));
+    return j;
+  }finally{
+    clearTimeout(timer);
+  }
+}
+
+/* --- 步驟 1：高清廣東話／英文原聲聽寫 --- */
+async function transcribeAudio(wavB64){
+  const m=modSttEl.value.trim()||'gemini-3.5-flash';
+  const ctxHint=hist.slice(0,2).reverse().map(h=>h.orig).join(' | ');
+  const prompt=`You are an expert Hong Kong Cantonese and English speech transcriber.
+Listen carefully to the audio clip and transcribe the exact spoken words verbatim.
+Rules:
+1. If the speaker is speaking Cantonese (including Hong Kong Cantonese mixed with English loanwords like "send email", "check 下", "book 檯", "OK 啦"), transcribe in authentic Hong Kong colloquial Traditional Chinese characters (keep exact Cantonese particles and words such as 嘅、咗、冇、喺、唔、咩、喎、啦、㗎、啲、畀、咁、點解、唔該). NEVER convert Cantonese into Mandarin or English phonetic guesses.
+2. If the speaker is speaking English, transcribe in exact English.
+3. If the audio is only background noise, breathing, coughing, or unintelligible, output strictly: NONE
+4. Output ONLY the transcribed text itself (no quotes, no translation, no explanation).
+Recent conversation context: ${ctxHint||'none'}`;
+
+  const genCfg={temperature:0.1,maxOutputTokens:140};
+  const tc=getThinkingConfig(m);
+  if(tc)genCfg.thinkingConfig=tc;
+
+  const j=await callGemini(m,{
+    contents:[{role:'user',parts:[
+      {text:prompt},
+      {inlineData:{mimeType:'audio/wav',data:wavB64}}
+    ]}],
+    generationConfig:genCfg
+  },6500);
+
+  const raw=(j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts
+    ? j.candidates[0].content.parts.map(p=>p.text||'').join('') : '').trim();
+  if(!raw||/^NONE\.?$/i.test(raw))return {text:'',engine:m};
+  return {text:raw,engine:m};
+}
+
+/* --- 步驟 2：新版 Google Translate 同步譯出「英國英文 (en-GB)」＋「香港廣東話 (yue)」 --- */
+async function translateOne(text,targetLang){
+  const k=keyEl.value.trim();
+
+  if(k&&modeEl.value==='sa'&&!transV3Disabled){
+    try{
+      const {token,project}=await getAccessToken(k);
+      const url=`https://translation.googleapis.com/v3/projects/${project}/locations/global:translateText`;
+      const r=await fetch(url,{
+        method:'POST',
+        headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},
+        body:JSON.stringify({
+          contents:[text],
+          mimeType:'text/plain',
+          targetLanguageCode:targetLang
+        })
+      });
+      if(r.ok){
+        const j=await r.json();
+        const tr=j.translations&&j.translations[0]&&j.translations[0].translatedText;
+        if(tr)return {text:tr.trim(),src:'Google Cloud v3'};
+      }else if(r.status===403||r.status===404){
+        transV3Disabled=true;
+      }
+    }catch(_){
+      transV3Disabled=true;
+    }
+  }
+
+  const url=`https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=${encodeURIComponent(targetLang)}&dt=t&q=${encodeURIComponent(text)}`;
+  const r=await fetch(url);
+  if(!r.ok)throw new Error('Google Translate 錯誤 '+r.status);
+  const d=await r.json();
+  const tr=(d[0]||[]).map(x=>x&&x[0]||'').join('').trim();
+  return {text:tr,src:'Google Translate'};
+}
+
+async function translateBothGoogle(text){
+  const hasZh=/[\u4e00-\u9fff]/.test(text);
+  const hasEn=/[A-Za-z]{2,}/.test(text);
+  const zhPromise=(hasZh&&!hasEn)
+    ? Promise.resolve({text,src:'原話直出'})
+    : translateOne(text,'yue');
+  const [enRes,zhRes]=await Promise.all([
+    translateOne(text,'en-GB'),
+    zhPromise
+  ]);
+  return {en:enRes,zh:zhRes};
+}
+
+/* --- 步驟 3：3.5 Flash-Lite 給 3 句英式英文答覆 --- */
+async function generateReplies35Lite(heardText,enGB,yueHK){
+  const m=modRepEl.value.trim()||'gemini-3.5-flash-lite';
+  const ctxTxt=hist.slice(0,2).reverse().map(h=>`${h.orig} -> ${h.en}`).join('\n');
+  const prompt=`You are a helpful Hong Kong conversation assistant.
+Based on what was just said:
+Original: ${heardText}
+British English: ${enGB}
+Cantonese: ${yueHK}
+
+Provide 3 short, natural British English (en-GB) reply suggestions that I can say next in this conversation, with Hong Kong Cantonese meaning.
+Return ONLY valid JSON:
+{"replies":[{"en":"British English reply","zh":"香港廣東話意思"}]}
+Recent context:\n${ctxTxt||'none'}`;
+
+  const genCfg={responseMimeType:'application/json',temperature:0.25,maxOutputTokens:220};
+  const tc=getThinkingConfig(m);
+  if(tc)genCfg.thinkingConfig=tc;
+
+  const j=await callGemini(m,{
+    contents:[{role:'user',parts:[{text:prompt}]}],
+    generationConfig:genCfg
+  },4500);
+  const raw=j.candidates[0].content.parts.map(p=>p.text||'').join('');
+  const o=JSON.parse(raw.replace(/```json|```/g,'').trim());
+  return {model:m,replies:Array.isArray(o.replies)?o.replies:[]};
+}
+
+$('testApi').onclick=async()=>{
+  try{
+    const t0=performance.now();
+    const both=await translateBothGoogle('唔該晒，請問呢個幾多錢？');
+    const rep=await generateReplies35Lite('唔該晒，請問呢個幾多錢？',both.en.text,both.zh.text);
+    const ms=Math.round(performance.now()-t0);
+    showMsg(`✅ 測試成功（共 ${ms}ms）｜${both.en.src} ＋ ${rep.model}`,true);
+    $('apiPanel').classList.remove('open');
+  }catch(e){
+    showMsg(`❌ 測試失敗：${e.message}`,false);
+  }
+};
+
+/* --- 4 秒循環高清錄音（一打開自動啟動，零阻塞） --- */
+const WINDOW_SEC = 4.0;
+const SIL_END    = 0.85;
+const MAX_SEG    = 16.0;
+const MIN_VOICE  = 0.22;
+
+let ctx=null, proc=null, micStream=null, micSrc=null, micMute=null, wakeLock=null;
+let startingLock=false;
+let floor=0.004, cycleNum=1, cycleElapsed=0;
+let hasVoice=false, loudStreak=0, chunks=[], preRoll=[], voicedDur=0, silentDur=0, segDur=0, tailSilent=0;
+let inFlight=0;
+const hist=[];
+let chain=Promise.resolve();
+
+function getBaseTH(){
+  const s=Number(sensEl.value)||7;
+  return 0.003*Math.pow(10,(10-s)/9);
+}
+
+async function lockScreen(){
+  try{
+    if('wakeLock' in navigator&&!wakeLock){
+      wakeLock=await navigator.wakeLock.request('screen');
+      wakeLock.addEventListener('release',()=>{wakeLock=null});
+    }
+  }catch(_){}
+}
+
+function stopAudio(){
+  isRecording=false;
+  startingLock=false;
+  try{if(proc){proc.onaudioprocess=null;proc.disconnect();}}catch(_){}
+  try{if(micSrc)micSrc.disconnect();}catch(_){}
+  try{if(micMute)micMute.disconnect();}catch(_){}
+  try{if(micStream)micStream.getTracks().forEach(t=>t.stop());}catch(_){}
+  try{if(ctx&&ctx.state!=='closed')ctx.close();}catch(_){}
+  proc=null;micSrc=null;micMute=null;micStream=null;ctx=null;
+  $('toggleRec').textContent='▶ 開始錄音';
+  $('toggleRec').classList.remove('recording');
+  $('dot').className='dot';
+  $('volBar').style.width='0%';
+  $('cycBar').style.width='0%';
+}
+
+function resetCycle(keepNum){
+  hasVoice=false;loudStreak=0;chunks=[];preRoll=[];
+  voicedDur=0;silentDur=0;segDur=0;tailSilent=0;
+  cycleElapsed=0;
+  if(!keepNum)cycleNum++;
+  $('cycBar').classList.remove('rec');
+  $('cycBar').style.width='0%';
+}
+
+async function startRecording(isAutoBoot){
+  if(startingLock)return;
+  if(!keyEl.value.trim()){
+    $('apiPanel').classList.add('open');
+    $('stTxt').textContent='⚠️ 請先按頂部「📂 揀選服務帳戶 .json 檔案」';
+    return;
+  }
+  stopAudio();
+  startingLock=true;
+  $('stTxt').textContent=isAutoBoot?'正在自動開啟咪高峰…':'正在啟動高清咪高峰…';
+  try{
+    // 先取得咪高峰串流，Chrome 授權後會自動允許 AudioContext 運行，唔會被自動播放政策擋住
+    const stream=await navigator.mediaDevices.getUserMedia({
+      audio:{
+        echoCancellation:false,
+        noiseSuppression:false,
+        autoGainControl:true
+      }
+    });
+    const newCtx=new (window.AudioContext||window.webkitAudioContext)();
+    if(newCtx.state==='suspended'){
+      newCtx.resume().catch(()=>{});
+      await Promise.race([newCtx.resume(),new Promise(r=>setTimeout(r,300))]);
+    }
+
+    ctx=newCtx;
+    micStream=stream;
+    const track=micStream.getAudioTracks()[0];
+    if(track)track.onended=()=>{if(isRecording){stopAudio();$('stTxt').textContent='⚠️ 咪高峰中斷，請按開始錄音';}};
+
+    micSrc=ctx.createMediaStreamSource(micStream);
+    proc=ctx.createScriptProcessor(2048,1,1);
+    micMute=ctx.createGain();micMute.gain.value=0;
+    micSrc.connect(proc);proc.connect(micMute);micMute.connect(ctx.destination);
+
+    floor=0.004;cycleNum=1;
+    resetCycle(true);
+    isRecording=true;
+    startingLock=false;
+    $('toggleRec').textContent='⏸ 暫停錄音';
+    $('toggleRec').classList.add('recording');
+    $('dot').className='dot listen';
+    $('stTxt').textContent='🟢 4秒高清監聽中（剩 4.0s）';
+    $('heardBar').textContent='👂 聽到原文：監聽中，可以直接講話…';
+    proc.onaudioprocess=onAudio;
+    lockScreen();
+  }catch(err){
+    stopAudio();
+    const msg=(err&&err.name?err.name+': ':'')+(err&&err.message?err.message:'無法開啟咪高峰');
+    $('stTxt').textContent=isAutoBoot?'點下面綠色掣開始錄音':'❌ '+msg;
+    if(!isAutoBoot)showMsg('❌ 無法啟動錄音：'+msg,false);
+  }
+}
+
+$('toggleRec').onclick=()=>{
+  if(isRecording){
+    stopAllSpeech();
+    stopAudio();
+    $('stTxt').textContent='⏸ 已暫停（唔會扣錢）';
+  }else{
+    startRecording(false);
+  }
+};
+
+// 若手機瀏覽器因省電或無手勢暫停了 AudioContext，輕觸螢幕任何位置即自動喚醒
+document.addEventListener('pointerdown',()=>{
+  if(isRecording&&ctx&&ctx.state==='suspended'){
+    ctx.resume().catch(()=>{});
+  }
+},{passive:true});
+
+document.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState==='visible'&&isRecording){
+    lockScreen();
+    if(ctx&&ctx.state==='suspended')ctx.resume().catch(()=>{});
+  }
+});
+
+function onAudio(e){
+  if(!isRecording||!ctx)return;
+  const d=new Float32Array(e.inputBuffer.getChannelData(0));
+  const dur=d.length/ctx.sampleRate;
+  let s=0;for(let i=0;i<d.length;i++)s+=d[i]*d[i];
+  const rms=Math.sqrt(s/d.length);
+  $('volBar').style.width=Math.min(100,Math.sqrt(rms)*160)+'%';
+
+  if(ttsBusy){
+    $('dot').className='dot';
+    $('stTxt').textContent='🔊 朗讀英文中（暫停收音）…';
+    return;
+  }
+
+  const baseTH=getBaseTH();
+  const thr=Math.max(baseTH,Math.min(baseTH*2.4,floor*1.75));
+  const loud=hasVoice?rms>thr*0.60:rms>thr;
+
+  if(!hasVoice){
+    if(!loud)floor=floor*0.96+rms*0.04;
+    preRoll.push(d);
+    if(preRoll.length>15)preRoll.shift();
+    cycleElapsed+=dur;
+
+    if(loud){
+      loudStreak++;
+      if(loudStreak>=2||rms>thr*1.3){
+        hasVoice=true;
+        chunks=preRoll.slice();
+        voicedDur=dur;silentDur=0;tailSilent=0;
+        segDur=chunks.length*dur;
+        $('cycBar').classList.add('rec');
+      }
+    }else{
+      loudStreak=0;
+    }
+
+    if(!hasVoice){
+      if(cycleElapsed>=WINDOW_SEC){
+        resetCycle(false);
+        $('dot').className='dot listen';
+        $('stTxt').textContent=`🟢 4秒無音重計（第${cycleNum}輪）${inFlight?' · 處理中…':''}`;
+      }else{
+        const rem=Math.max(0,WINDOW_SEC-cycleElapsed).toFixed(1);
+        $('dot').className='dot listen';
+        $('cycBar').style.width=(cycleElapsed/WINDOW_SEC*100)+'%';
+        $('stTxt').textContent=`🟢 4秒高清監聽（剩 ${rem}s）${inFlight?' · 處理中…':''}`;
+      }
+    }
+  }else{
+    chunks.push(d);
+    segDur+=dur;
+    if(loud){voicedDur+=dur;silentDur=0;tailSilent=0;}
+    else{silentDur+=dur;tailSilent++;}
+    $('dot').className='dot voice';
+    $('cycBar').style.width=Math.min(100,(segDur/MAX_SEG)*100)+'%';
+    $('stTxt').textContent=`🔴 收音中（${segDur.toFixed(1)}s）…`;
+
+    if(silentDur>=SIL_END||segDur>=MAX_SEG)finishSegment();
+  }
+}
+
+function finishSegment(){
+  const trim=Math.max(0,tailSilent-3);
+  const c=trim>0?chunks.slice(0,chunks.length-trim):chunks.slice();
+  const v=voicedDur, sr=ctx.sampleRate;
+  resetCycle(false);
+  if(v<MIN_VOICE||!c.length)return;
+  const wav=toWavClean(c,sr);
+  inFlight++;
+  chain=chain.then(()=>runPipeline(wav)).catch(()=>{}).finally(()=>{inFlight=Math.max(0,inFlight-1);});
+}
+
+function toWavClean(arr,sr){
+  let n=0;arr.forEach(a=>n+=a.length);
+  const all=new Float32Array(n);let o=0;arr.forEach(a=>{all.set(a,o);o+=a.length});
+  let peak=0;
+  for(let i=0;i<n;i++){const v=Math.abs(all[i]);if(v>peak)peak=v;}
+  const gain=peak>0.008?Math.min(2.5,0.75/peak):1.0;
+
+  const r=sr/16000,m=Math.floor(n/r),pcm=new Int16Array(m);
+  for(let i=0;i<m;i++){
+    const a=Math.floor(i*r),b=Math.min(n,Math.floor((i+1)*r));
+    let t=0;for(let j=a;j<b;j++)t+=all[j]*gain;
+    const x=Math.max(-1,Math.min(1,t/Math.max(1,b-a)));
+    pcm[i]=x<0?x*0x8000:x*0x7fff;
+  }
+  const buf=new ArrayBuffer(44+m*2),dv=new DataView(buf);
+  const w=(p,s)=>{for(let i=0;i<s.length;i++)dv.setUint8(p+i,s.charCodeAt(i))};
+  w(0,'RIFF');dv.setUint32(4,36+m*2,true);w(8,'WAVE');w(12,'fmt ');
+  dv.setUint32(16,16,true);dv.setUint16(20,1,true);dv.setUint16(22,1,true);
+  dv.setUint32(24,16000,true);dv.setUint32(28,32000,true);dv.setUint16(32,2,true);dv.setUint16(34,16,true);
+  w(36,'data');dv.setUint32(40,m*2,true);
+  new Int16Array(buf,44).set(pcm);
+  let bin='';const u=new Uint8Array(buf);
+  for(let i=0;i<u.length;i+=0x8000)bin+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));
+  return btoa(bin);
+}
+
+/* --- 完整三段流水線：3.5 Flash 高清聽寫 -> Google Translate (en-GB & yue) -> 3.5 Lite 答覆 --- */
+async function runPipeline(wavB64){
+  const t0=performance.now();
+  try{
+    $('heardBar').textContent='👂 3.5 Flash 高清聽寫中…';
+    const stt=await transcribeAudio(wavB64);
+    if(!stt.text){
+      $('heardBar').textContent='👂 聽到原文：（無有效語音）';
+      return;
+    }
+
+    const msStt=Math.round(performance.now()-t0);
+    $('heardBar').textContent=`👂 原文（${stt.engine} · ${msStt}ms）：${stt.text}`;
+    $('enOut').textContent='翻譯中…';
+    $('zhOut').textContent='翻譯中…';
+    $('repList').innerHTML='<div class="msg">等待譯文完成後產生答覆…</div>';
+
+    // 2. 新版 Google Translate 同步翻出「英國英文 (en-GB)」同「香港口音廣東話 (yue)」
+    const both=await translateBothGoogle(stt.text);
+    const msTrans=Math.round(performance.now()-t0);
+
+    curEnText=both.en.text;
+    const zhText=both.zh.text;
+    $('enOut').textContent=curEnText||'（無內容）';
+    $('zhOut').textContent=zhText||'（無內容）';
+    $('enMeta').textContent=`${both.en.src} · ${msTrans}ms`;
+    $('zhMeta').textContent=`${both.zh.src} · ${msTrans}ms`;
+
+    if(autoSpeakEn&&curEnText)sayEnglish(curEnText);
+
+    // 3. 再由 3.5-flash-lite 給答覆
+    $('repMeta').textContent='3.5 Flash-Lite 思考中…';
+    const rep=await generateReplies35Lite(stt.text,curEnText,zhText);
+    const msAll=Math.round(performance.now()-t0);
+    $('repMeta').textContent=`${rep.model} · 共${msAll}ms`;
+
+    if(rep.replies.length){
+      $('repList').innerHTML=rep.replies.map((r,i)=>
+        `<div class="repItem" data-i="${i}"><b>🔊 ${esc(r.en)}</b><small>${esc(r.zh)}</small></div>`
+      ).join('');
+      $('repList').querySelectorAll('.repItem').forEach(el=>{
+        bindCleanTap(el,()=>sayEnglish(rep.replies[el.dataset.i].en));
+      });
+    }else{
+      $('repList').innerHTML='<div class="msg">暫無建議答覆</div>';
+    }
+
+    pushHist(stt.text,curEnText,zhText);
+  }catch(e){
+    showMsg('錯誤：'+e.message,false);
+  }
+}
+
+/* --- 紀錄與提示 --- */
+const esc=s=>String(s==null?'':s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+
+function pushHist(orig,en,zh){
+  const time=new Date().toLocaleTimeString('zh-HK',{hour12:false,hour:'2-digit',minute:'2-digit'});
+  hist.unshift({time,orig,en,zh});
+  hist.length=Math.min(hist.length,5);
+  $('histList').innerHTML=hist.map(x=>
+    `<div class="hist"><span>${x.time}</span> ${esc(x.orig)}<br>🇬🇧 ${esc(x.en)}<br>🇭🇰 <span>${esc(x.zh)}</span></div>`
+  ).join('');
+}
+
+function showMsg(m,ok){
+  const el=document.createElement('div');
+  el.className=ok?'ok':'err';
+  el.textContent=m;
+  $('msgBox').prepend(el);
+  setTimeout(()=>el.remove(),15000);
+}
+
+// 一打開頁面即刻自動啟動錄音與翻譯
+stopAllSpeech();
+startRecording(true);
+</script>
+</body>
+</html>
